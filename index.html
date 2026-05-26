@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova Studio AI</title>
+  <style>
+    :root{
+      --bg1:#090518;
+      --bg2:#140d2d;
+      --bg3:#1a1a44;
+      --panel:rgba(18, 14, 38, 0.72);
+      --panel2:rgba(24, 20, 48, 0.72);
+      --border:rgba(198, 182, 255, 0.16);
+      --text:#f6f5ff;
+      --muted:#b6b1d6;
+      --shadow:0 30px 80px rgba(0,0,0,.35);
+      --accent1:#b38bff;
+      --accent2:#6d7dff;
+      --accent3:#4fd1ff;
+      --accent5:#ff7bd5;
+      --accent6:#f7b84b;
+      --accent7:#ff6b8a;
+      --accent8:#8f6bff;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,Arial,sans-serif}
+    body{
+      min-height:100vh;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(179,139,255,.26), transparent 18%),
+        radial-gradient(circle at 85% 18%, rgba(79,209,255,.20), transparent 18%),
+        radial-gradient(circle at 18% 86%, rgba(255,123,213,.16), transparent 18%),
+        linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      overflow-x:hidden;
+    }
+
+    #bgCanvas{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      opacity:.7;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:1;
+      min-height:100vh;
+      padding:18px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .app{
+      width:min(100%,1480px);
+      min-height:min(96vh,1220px);
+      border-radius:32px;
+      border:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(24, 20, 48, 0.92), rgba(12, 12, 28, 0.88));
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      display:grid;
+      grid-template-columns:350px 1fr;
+      backdrop-filter:blur(22px);
+    }
+
+    .sidebar{
+      padding:22px;
+      border-right:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(31, 26, 61, 0.90), rgba(14, 15, 32, 0.82));
+      overflow:auto;
+    }
+
+    .brand{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+    .logo{
+      width:58px;height:58px;border-radius:20px;
+      background:linear-gradient(135deg,var(--accent1),var(--accent2),var(--accent3),var(--accent5));
+      box-shadow:0 16px 36px rgba(109,125,255,.28);
+    }
+    .brand h1{font-size:1.35rem;line-height:1.1;margin-bottom:4px}
+    .brand p{color:var(--muted);font-size:.92rem}
+
+    .sidecard,.miniStat,.savedItem,.calendar,.guide{
+      margin-top:14px;padding:16px;border-radius:20px;border:1px solid var(--border);
+      background:var(--panel2);line-height:1.65;color:var(--text);
+    }
+
+    .sectionhead{
+      margin:18px 0 10px;font-size:.86rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+    }
+
+    .chiprow{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{
+      padding:8px 11px;border-radius:999px;border:1px solid var(--border);
+      background:rgba(255,255,255,.06);color:var(--text);cursor:pointer;transition:.18s ease;font-size:.83rem;
+    }
+    .chip:hover{transform:translateY(-1px);background:rgba(255,255,255,.12)}
+
+    .miniStats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .miniStat strong{display:block;font-size:1.06rem;margin-bottom:4px;color:#d8c7ff}
+
+    .main{padding:24px;overflow:auto}
+
+    .hero{
+      display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px;
+    }
+    .hero h2{
+      font-size:clamp(1.85rem,3vw,3.15rem);line-height:1.04;letter-spacing:-0.045em;
+      background:linear-gradient(90deg,#f6f0ff,#b38bff,#6d7dff,#4fd1ff,#2de2b8);
+      -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px;
+    }
+    .hero p{color:var(--muted);max-width:980px;line-height:1.7}
+
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+
+    button, select, input, textarea{
+      border-radius:16px;border:1px solid var(--border);outline:none;font-size:.96rem;
+    }
+    select,input,textarea{background:rgba(255,255,255,.06);color:var(--text)}
+
+    button{
+      cursor:pointer;font-weight:850;transition:.2s ease;padding:12px 14px;color:#fff;
+      box-shadow:0 12px 28px rgba(0,0,0,.20);border:none;
+    }
+    button:hover{transform:translateY(-2px) scale(1.01);filter:brightness(1.06)}
+    button.tab-active{
+      background:linear-gradient(135deg,#ff4d6d,#ff1744) !important;color:#fff !important;
+      box-shadow:0 0 0 4px rgba(255,23,68,.22),0 18px 40px rgba(255,23,68,.28);
+    }
+
+    .ghost{
+      background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--border);box-shadow:none;
+    }
+    .ghost:hover{background:rgba(255,255,255,.14)}
+
+    #btnGenerateAll{background:linear-gradient(135deg,#b38bff,#6d7dff,#4fd1ff)}
+    #btnAI{background:linear-gradient(135deg,#ff7bd5,#b38bff)}
+    #btnCalendar{background:linear-gradient(135deg,#2de2b8,#4fd1ff)}
+    #btnSave{background:linear-gradient(135deg,#32d296,#2de2b8)}
+    #btnCopy{background:linear-gradient(135deg,#f7b84b,#ff7bd5)}
+    #btnSpeak{background:linear-gradient(135deg,#6d7dff,#8f6bff)}
+    #btnVideo{background:linear-gradient(135deg,#4fd1ff,#6d7dff)}
+    #btnClear{background:linear-gradient(135deg,#ff6b8a,#f7b84b)}
+    #btnClearSaved{background:linear-gradient(135deg,#5f678e,#9aa3d8)}
+    #btnDownloadFrame{background:linear-gradient(135deg,#ff7bd5,#ff6b8a)}
+    #btnDownloadAll{background:linear-gradient(135deg,#f7b84b,#b38bff)}
+    #btnSaveAll{background:linear-gradient(135deg,#2de2b8,#4fd1ff)}
+
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+
+    .card{
+      background:linear-gradient(180deg,rgba(28,23,56,.94),rgba(16,16,34,.88));
+      border:1px solid var(--border);border-radius:22px;padding:16px;overflow:hidden;
+    }
+    .card h3{font-size:1rem;margin-bottom:10px;color:#dccfff}
+    .card .helper{font-size:.85rem;color:var(--muted);line-height:1.5;margin-bottom:12px}
+
+    .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .fields > *, .full{width:100%}
+    select,input,textarea{padding:12px 14px}
+    textarea{min-height:130px;resize:vertical}
+
+    .previewBox{
+      min-height:170px;border-radius:18px;padding:16px;border:1px solid var(--border);
+      background:linear-gradient(135deg, rgba(179,139,255,.14), rgba(79,209,255,.10), rgba(45,226,184,.08));
+      line-height:1.75;color:var(--text);white-space:pre-wrap;
+    }
+
+    .row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .tiny{padding:10px 12px;font-size:.85rem;border-radius:12px}
+
+    .savedWrap{display:grid;gap:10px}
+
+    .meta{
+      display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;color:var(--muted);font-size:.82rem;
+    }
+
+    .calendar{padding:14px}
+    .calHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#dccfff;font-weight:800}
+    .weekdays,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .weekday,.day{
+      text-align:center;border-radius:12px;padding:10px 0;border:1px solid var(--border);
+    }
+    .weekday{
+      background:linear-gradient(135deg,rgba(179,139,255,.10),rgba(79,209,255,.10),rgba(255,123,213,.10));
+      font-size:.82rem;color:var(--muted);font-weight:700;
+    }
+    .day{background:rgba(255,255,255,.04);min-height:46px;font-size:.9rem}
+    .day.active{background:linear-gradient(135deg,#b38bff,#6d7dff,#4fd1ff);color:#fff;font-weight:800}
+    .day.small{color:#8491bf;background:rgba(255,255,255,.03)}
+
+    .videoArea{display:grid;grid-template-columns:1fr;gap:12px}
+    .videoPreview{
+      border:1px solid var(--border);border-radius:20px;overflow:hidden;background:#111;min-height:320px;position:relative;
+    }
+    canvas{display:block;width:100%;height:auto;background:#111}
+    video{
+      width:100%;border-radius:18px;border:1px solid var(--border);background:#000;min-height:240px;
+    }
+
+    .smallNote{color:var(--muted);font-size:.9rem;line-height:1.6}
+    .footerNote{margin-top:14px;color:var(--muted);line-height:1.6;font-size:.9rem}
+    .empty{color:var(--muted);padding:8px 0}
+    .guide ol{padding-left:18px}
+    .guide li{margin:8px 0}
+
+    @media (max-width:1120px){
+      .app{grid-template-columns:1fr}
+      .sidebar{border-right:none;border-bottom:1px solid var(--border)}
+    }
+    @media (max-width:760px){
+      .grid,.fields{grid-template-columns:1fr}
+      .toolbar button,.toolbar .ghost{width:100%}
+      .hero h2{font-size:2rem}
+      .weekdays,.days{gap:4px}
+      .day{padding:8px 0;min-height:40px;font-size:.82rem}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+  <div class="wrap">
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <h1>Nova Studio AI</h1>
+            <p>Premium content media assistant</p>
+          </div>
+        </div>
+
+        <div class="sidecard">This is a live creator studio for generating content packs, AI suggestions, calendar plans, avatar scripts, and preview visuals.</div>
+
+        <div class="sectionhead">Quick topics</div>
+        <div class="chiprow">
+          <div class="chip" onclick="fillTopic('business')">Business</div>
+          <div class="chip" onclick="fillTopic('tech')">Tech</div>
+          <div class="chip" onclick="fillTopic('beauty')">Beauty</div>
+          <div class="chip" onclick="fillTopic('fitness')">Fitness</div>
+          <div class="chip" onclick="fillTopic('travel')">Travel</div>
+          <div class="chip" onclick="fillTopic('fashion')">Fashion</div>
+          <div class="chip" onclick="fillTopic('food')">Food</div>
+          <div class="chip" onclick="fillTopic('education')">Education</div>
+          <div class="chip" onclick="fillTopic('music')">Music</div>
+          <div class="chip" onclick="fillTopic('motivation')">Motivation</div>
+        </div>
+
+        <div class="sectionhead">Status</div>
+        <div class="miniStats">
+          <div class="miniStat"><strong id="savedCount">0</strong><span>Saved Packs</span></div>
+          <div class="miniStat"><strong id="draftCount">0</strong><span>Total Drafts</span></div>
+        </div>
+
+        <div class="sectionhead">Use guide</div>
+        <div class="guide">
+          <ol>
+            <li>Pick a topic or type your own.</li>
+            <li>Choose platform, tone, goal, format, and length.</li>
+            <li>Click Generate All for a full local pack.</li>
+            <li>Click AI Suggestions to fetch advanced ideas from your serverless API.</li>
+            <li>Save drafts, load them later, or copy the full result.</li>
+          </ol>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="hero">
+          <div>
+            <h2>Ultra Advanced Content Helper</h2>
+            <p>Build captions, hooks, calendar plans, avatar scripts, and live preview visuals with a premium purple-luxe interface that stays easy to use.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnGenerateAll" onclick="setActiveTab(this);generateAll()">Generate All</button>
+          <button id="btnAI" class="ghost" onclick="setActiveTab(this);generateAISuggestions()">AI Suggestions</button>
+          <button id="btnCalendar" class="ghost" onclick="setActiveTab(this);generateCalendarIdeas()">Build Calendar</button>
+          <button id="btnSave" class="ghost" onclick="setActiveTab(this);saveCurrent()">Save Current</button>
+          <button id="btnCopy" class="ghost" onclick="setActiveTab(this);copyAll()">Copy Full Pack</button>
+          <button id="btnSpeak" class="ghost" onclick="setActiveTab(this);speakPrompt()">Speak Prompt</button>
+          <button id="btnVideo" class="ghost" onclick="setActiveTab(this);createVideo()">Create Video</button>
+          <button id="btnDownloadFrame" class="ghost" onclick="setActiveTab(this);downloadFrame()">Download Frame</button>
+          <button id="btnDownloadAll" class="ghost" onclick="setActiveTab(this);downloadAllContents()">Download All</button>
+          <button id="btnSaveAll" class="ghost" onclick="setActiveTab(this);saveEverything()">Save Everything</button>
+          <button id="btnClear" class="ghost" onclick="setActiveTab(this);clearOutputs()">Clear Outputs</button>
+          <button id="btnClearSaved" class="ghost" onclick="setActiveTab(this);clearSaved()">Clear Saved</button>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>Inputs</h3>
+            <div class="helper">Use this section to define what you want to create.</div>
+            <div class="fields">
+              <input id="topic" placeholder="Topic, e.g. skincare, crypto, travel" />
+              <select id="platform">
+                <option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option>
+                <option value="youtube">YouTube</option>
+                <option value="linkedin">LinkedIn</option>
+                <option value="facebook">Facebook</option>
+                <option value="x">X / Twitter</option>
+                <option value="pinterest">Pinterest</option>
+                <option value="threads">Threads</option>
+              </select>
+              <select id="tone">
+                <option value="professional">Professional</option>
+                <option value="friendly">Friendly</option>
+                <option value="bold">Bold</option>
+                <option value="luxury">Luxury</option>
+                <option value="funny">Funny</option>
+                <option value="motivational">Motivational</option>
+                <option value="genz">Gen Z</option>
+                <option value="minimal">Minimal</option>
+              </select>
+              <select id="goal">
+                <option value="engagement">Engagement</option>
+                <option value="sales">Sales</option>
+                <option value="awareness">Awareness</option>
+                <option value="education">Education</option>
+                <option value="community">Community</option>
+                <option value="leads">Leads</option>
+              </select>
+              <select id="format">
+                <option value="post">Post</option>
+                <option value="reel">Reel</option>
+                <option value="carousel">Carousel</option>
+                <option value="story">Story</option>
+                <option value="thread">Thread</option>
+                <option value="short">Short Video</option>
+                <option value="ad">Ad Copy</option>
+                <option value="script">Speaking Avatar Script</option>
+              </select>
+              <select id="length">
+                <option value="short">Short</option>
+                <option value="medium" selected>Medium</option>
+                <option value="long">Long</option>
+              </select>
+              <select id="aiProvider">
+                <option value="openai">OpenAI</option>
+                <option value="claude">Claude</option>
+                <option value="together">Together</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>How to use this section</h3>
+            <div class="helper">Write extra direction here. The AI prompt will include everything you type.</div>
+            <textarea id="customNotes" placeholder="Example: make it premium, add 3 CTA options, use simple English, include price anchoring, add a video idea, be persuasive, keep it short."></textarea>
+            <div class="row-actions">
+              <button class="tiny" onclick="setActiveTab(this);generatePrompt()">Generate Prompt</button>
+              <button class="ghost tiny" onclick="setActiveTab(this);copyBox('promptBox')">Copy Prompt</button>
+            </div>
+            <div id="promptBox" class="previewBox">Your detailed prompt will appear here.</div>
+          </div>
+
+          <div class="card">
+            <h3>Caption</h3>
+            <div class="helper">This section creates a polished caption based on your settings and goal.</div>
+            <div id="captionBox" class="previewBox">Caption output will appear here.</div>
+            <div class="row-actions">
+              <button class="tiny" onclick="setActiveTab(this);generateCaption()">Generate Caption</button>
+              <button class="ghost tiny" onclick="setActiveTab(this);copyBox('captionBox')">Copy</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Hooks, CTA, Hashtags</h3>
+            <div class="helper">This section helps you make content easier to post by giving hooks, calls-to-action, and tags.</div>
+            <div id="packBox" class="previewBox">Hooks, CTA, and hashtags will appear here.</div>
+            <div class="row-actions">
+              <button class="tiny" onclick="setActiveTab(this);generatePack()">Generate Pack</button>
+              <button class="ghost tiny" onclick="setActiveTab(this);copyBox('packBox')">Copy</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Speaking avatar script</h3>
+            <div class="helper">Use this section if you want a talking video, voiceover, or presenter-style script.</div>
+            <div id="avatarBox" class="previewBox">Avatar script will appear here.</div>
+            <div class="row-actions">
+              <button class="tiny" onclick="setActiveTab(this);generateAvatar()">Generate Avatar</button>
+              <button class="ghost tiny" onclick="setActiveTab(this);copyBox('avatarBox')">Copy</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Content calendar</h3>
+            <div class="helper">Plan a week of posts quickly.</div>
+            <div id="calendarBox" class="calendar">
+              <div class="calHead">
+                <span id="calMonth">May 2026</span>
+                <span>Plan posts</span>
+              </div>
+              <div class="weekdays">
+                <div class="weekday">Mo</div><div class="weekday">Tu</div><div class="weekday">We</div><div class="weekday">Th</div><div class="weekday">Fr</div><div class="weekday">Sa</div><div class="weekday">Su</div>
+              </div>
+              <div class="days" id="calDays"></div>
+            </div>
+            <div class="row-actions">
+              <button class="tiny" onclick="setActiveTab(this);generateCalendarIdeas()">Refresh Calendar</button>
+              <button class="ghost tiny" onclick="setActiveTab(this);copyBox('calendarPlan')">Copy Calendar Plan</button>
+            </div>
+            <div id="calendarPlan" class="previewBox" style="margin-top:10px">Calendar plan will appear here.</div>
+          </div>
+
+          <div class="card">
+            <h3>Browser video preview</h3>
+            <div class="helper">This canvas preview redraws with your topic colors and script summary.</div>
+            <div class="videoArea">
+              <div class="videoPreview">
+                <canvas id="videoCanvas" width="960" height="540"></canvas>
+              </div>
+              <video id="videoPlayer" controls playsinline></video>
+              <div class="smallNote">Click Create Video to refresh the live preview. Download Frame saves the current canvas as an image.</div>
+            </div>
+            <div class="row-actions">
+              <button class="tiny" onclick="setActiveTab(this);createVideo()">Create Video</button>
+              <button class="ghost tiny" onclick="setActiveTab(this);downloadFrame()">Download Frame</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Saved content packs</h3>
+            <div class="helper">Use this area to store and reload your favorite results for later.</div>
+            <div id="savedBox" class="savedWrap empty">No saved drafts yet.</div>
+          </div>
+
+          <div class="card">
+            <h3>AI suggestions</h3>
+            <div class="helper">This section calls your serverless endpoint for deeper and more varied ideas.</div>
+            <div id="aiBox" class="previewBox">AI results will appear here after the serverless function returns.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>Full generated content pack</h3>
+          <div class="helper">This combines every generated section in one place so you can copy everything quickly.</div>
+          <div id="fullPack" class="previewBox">Press “Generate All” to build the complete creator pack.</div>
+        </div>
+
+        <div class="footerNote">This app saves drafts in localStorage, uses click-driven actions, calls a serverless AI endpoint, and renders a premium canvas preview.</div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const topicData = {
+      business:{angle:"growth, revenue, systems, strategy, brand",hashtags:["#business","#entrepreneur","#marketing","#growth","#strategy"],colors:["#b38bff","#6d7dff","#4fd1ff"]},
+      tech:{angle:"innovation, tools, AI, productivity, future",hashtags:["#tech","#AI","#innovation","#productivity","#tools"],colors:["#6d7dff","#4fd1ff","#2de2b8"]},
+      beauty:{angle:"glow-up, skincare, confidence, routine, results",hashtags:["#beauty","#skincare","#glowup","#selfcare","#makeup"],colors:["#ff7bd5","#b38bff","#4fd1ff"]},
+      fitness:{angle:"strong body, discipline, transformation, energy",hashtags:["#fitness","#workout","#health","#mindset","#training"],colors:["#2de2b8","#4fd1ff","#6d7dff"]},
+      travel:{angle:"adventure, discovery, destination, lifestyle, memories",hashtags:["#travel","#wanderlust","#adventure","#explore","#vacation"],colors:["#4fd1ff","#2de2b8","#b38bff"]},
+      fashion:{angle:"style, luxury, outfit, trends, identity",hashtags:["#fashion","#style","#ootd","#luxury","#trends"],colors:["#ff7bd5","#b38bff","#4fd1ff"]},
+      food:{angle:"taste, comfort, recipe, craving, experience",hashtags:["#food","#recipes","#cooking","#yum","#foodie"],colors:["#f7b84b","#ff7bd5","#b38bff"]},
+      education:{angle:"learn, explain, clarity, value, skill",hashtags:["#education","#learning","#tutorial","#skills","#knowledge"],colors:["#2de2b8","#4fd1ff","#b38bff"]},
+      music:{angle:"sound, emotion, artistry, vibe, performance",hashtags:["#music","#artist","#song","#vibes","#creative"],colors:["#ff7bd5","#8f6bff","#2de2b8"]},
+      motivation:{angle:"discipline, consistency, success, growth, belief",hashtags:["#motivation","#mindset","#success","#growth","#inspiration"],colors:["#f7b84b","#8f6bff","#4fd1ff"]}
+    };
+
+    const platformRules={instagram:"visual, emotional, compact, high engagement",tiktok:"fast hook, conversational, trend-aware, high retention",youtube:"clear intro, value-driven, structured, story-friendly",linkedin:"professional, insightful, concise, authority-focused",facebook:"community-driven, friendly, easy to read",x:"short, sharp, opinionated, scroll-stopping",pinterest:"beautiful, search-friendly, inspirational",threads:"casual, personal, punchy, conversational"};
+    const toneRules={professional:"clear, credible, polished",friendly:"warm, simple, approachable",bold:"confident, direct, punchy",luxury:"premium, refined, elegant",funny:"light, witty, playful",motivational:"encouraging, driven, empowering",genz:"casual, trendy, energetic",minimal:"clean, short, no fluff"};
+
+    let current={prompt:"",caption:"",pack:"",avatar:"",full:"",calendar:""};
+    let saved=JSON.parse(localStorage.getItem("creatorSaved")||"[]");
+
+    function saveState(){localStorage.setItem("creatorSaved",JSON.stringify(saved))}
+    function val(id){return document.getElementById(id).value.trim()}
+    function getTopicKey(){const raw=val("topic").toLowerCase();return Object.keys(topicData).find(k=>raw.includes(k))||"business"}
+    function ensureTopic(){let t=val("topic");if(!t){document.getElementById("topic").value="content marketing";t="content marketing"}return t}
+    function randomItem(arr){return arr[Math.floor(Math.random()*arr.length)]}
+    function setActiveTab(btn){document.querySelectorAll("button").forEach(b=>b.classList.remove("tab-active"));btn.classList.add("tab-active")}
+    function fillTopic(topic){document.getElementById("topic").value=topic;applyTheme(topic);generateAll()}
+    function highlight(id){const el=document.getElementById(id);if(el){document.querySelectorAll("button").forEach(b=>b.classList.remove("tab-active"));el.classList.add("tab-active")}}
+
+    function composePrompt(topic,platform,tone,goal,format,length,notes){
+      const tData=topicData[getTopicKey()]||topicData.business;
+      const promptLength=length==="short"?"100-150 words":length==="long"?"250-400 words":"150-250 words";
+      return [`Create ${promptLength} of ${format} content about "${topic}".`,`Platform: ${platform}. Style: ${tone}. Goal: ${goal}.`,`Make it feel ${platformRules[platform]} and ${toneRules[tone]}.`,`Topic angle: ${tData.angle}.`,`Include a strong hook, structured body, clear CTA, and relevant hashtags.`,`If the format is "script", make it ideal for a speaking avatar with natural pauses.`,notes?`Additional instructions: ${notes}`:"",`Avoid filler. Make the content ready to publish or paste into another AI tool.`].filter(Boolean).join(" ");
+    }
+
+    function buildCaption(topic,platform,tone,goal,format,length){
+      const tData=topicData[getTopicKey()]||topicData.business;
+      const hooks=[`Stop scrolling if you want ${topic} done better.`,`Here’s a smarter way to approach ${topic}.`,`If you care about ${topic}, read this.`,`This is your sign to level up your ${topic} game.`,`A better way to think about ${topic}:`];
+      const cta={engagement:"What’s your take?",sales:"DM me to get started.",awareness:"Save this for later.",education:"Follow for more tips.",community:"Share your experience below.",leads:"Comment “INFO” and I’ll send the details."};
+      const body={short:`This ${format} on ${topic} focuses on ${tData.angle}.`,medium:`This ${format} is built around ${topic} with a ${tone} tone and a ${platform} style. It highlights ${tData.angle} and keeps the message clear, useful, and engaging.`,long:`This ${format} explores ${topic} in a deeper way. It should feel ${toneRules[tone]} while staying aligned with ${platformRules[platform]}. Focus on ${tData.angle}, make the structure easy to follow, and keep the audience moving toward the desired outcome.`};
+      return `${randomItem(hooks)}
+
+${body[length]}
+
+CTA: ${cta[goal]}`;
+    }
+
+    function buildPack(topic,platform,tone,goal,format,length){
+      const tData=topicData[getTopicKey()]||topicData.business;
+      const hashtags=tData.hashtags.concat(["#contentcreator","#socialmedia","#marketing"]).join(" ");
+      const cta={engagement:"Ask a direct question.",sales:"Invite them to DM, click, or book.",awareness:"Tell them to save or share the post.",education:"Offer a part 2 or extra tip.",community:"Encourage comments and discussion.",leads:"Use a comment keyword CTA."};
+      return [`Platform: ${platform}`,`Tone: ${tone}`,`Goal: ${goal}`,`Format: ${format}`,`Length: ${length}`,`Topic angle: ${tData.angle}`,`Suggested hooks:
+1. Stop scrolling if you care about ${topic}.
+2. Here’s the easiest way to improve your ${topic} results.
+3. Most people get ${topic} wrong — here’s why.`,`CTA idea: ${cta[goal]}`,`Hashtags: ${hashtags}`].join("
+
+");
+    }
+
+    function buildAvatar(topic){
+      const key=getTopicKey();const angle=topicData[key].angle;
+      return [`Avatar style: speaking head, direct eye contact, clean background, premium lighting.`,`Delivery: natural, confident, warm, clear pauses.`,`Script:`,`Hi everyone, today we’re talking about ${topic}.`,`If you want a clear, ${val("tone")} breakdown, stay with me as I share the most useful ideas, examples, and quick wins.`,`Key message: Focus on ${angle}.`,`CTA: ${val("goal")==="sales"?"If you want help with this, send a message or tap the link in bio.":val("goal")==="education"?"Follow for more simple breakdowns like this.":val("goal")==="engagement"?"Drop your thoughts in the comments.":val("goal")==="community"?"Share your own experience below.":"Save this and come back to it later."}`].join("
+
+");
+    }
+
+    function buildCalendar(){
+      const now=new Date(2026,4,1);
+      const firstDay=new Date(now.getFullYear(),now.getMonth(),1).getDay();
+      const mondayIndex=(firstDay+6)%7;
+      const daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+      const grid=[];
+      for(let i=0;i<mondayIndex;i++)grid.push(`<div class="day small"></div>`);
+      for(let d=1;d<=daysInMonth;d++)grid.push(`<div class="day ${d===26?"active":""}">${d}</div>`);
+      while(grid.length%7!==0)grid.push(`<div class="day small"></div>`);
+      document.getElementById("calDays").innerHTML=grid.join("");
+      document.getElementById("calMonth").textContent=now.toLocaleString("en-US",{month:"long",year:"numeric"});
+    }
+
+    function generateCalendarIdeas(){
+      const topic=ensureTopic();
+      const key=getTopicKey();
+      const topicAngle=topicData[key].angle;
+      const plan=[`Monday: education post about ${topic} — explain ${topicAngle}.`,`Tuesday: carousel or thread — break down one useful framework.`,`Wednesday: short video script — speaking avatar style with a clear hook.`,`Thursday: testimonial or case study around ${topic}.`,`Friday: engagement post — ask a strong question about ${topic}.`,`Saturday: lifestyle or behind-the-scenes content.`,`Sunday: recap, save-worthy tip, or weekly roundup.`].join("
+");
+      current.calendar=plan;
+      document.getElementById("calendarPlan").textContent=plan;
+    }
+
+    function generatePrompt(){const topic=ensureTopic();current.prompt=composePrompt(topic,val("platform"),val("tone"),val("goal"),val("format"),val("length"),val("customNotes"));document.getElementById("promptBox").textContent=current.prompt}
+    function generateCaption(){const topic=ensureTopic();current.caption=buildCaption(topic,val("platform"),val("tone"),val("goal"),val("format"),val("length"));document.getElementById("captionBox").textContent=current.caption}
+    function generatePack(){const topic=ensureTopic();current.pack=buildPack(topic,val("platform"),val("tone"),val("goal"),val("format"),val("length"));document.getElementById("packBox").textContent=current.pack}
+    function generateAvatar(){const topic=ensureTopic();current.avatar=buildAvatar(topic);document.getElementById("avatarBox").textContent=current.avatar}
+
+    function generateAll(){
+      generatePrompt();generateCaption();generatePack();generateAvatar();generateCalendarIdeas();
+      current.full=["=== PROMPT ===",current.prompt,"=== CAPTION ===",current.caption,"=== PACK ===",current.pack,"=== AVATAR SCRIPT ===",current.avatar,"=== CALENDAR PLAN ===",current.calendar].join("
+
+");
+      document.getElementById("fullPack").textContent=current.full;
+      renderSaved();createVideo();applyTheme(getTopicKey());
+    }
+
+    async function generateAISuggestions(){
+      highlight("btnAI");
+      const payload={topic:ensureTopic(),platform:val("platform"),tone:val("tone"),goal:val("goal"),format:val("format"),length:val("length"),notes:val("customNotes"),provider:val("aiProvider")};
+      document.getElementById("aiBox").textContent="Loading AI suggestions...";
+      try{
+        const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const data=await res.json();
+        document.getElementById("aiBox").textContent=data.text||"No suggestions returned.";
+      }catch(e){
+        document.getElementById("aiBox").textContent="API failed. Using local fallback suggestions.
+
+"+buildPack(payload.topic,payload.platform,payload.tone,payload.goal,payload.format,payload.length);
+      }
+    }
+
+    function downloadFrame(){
+      const canvas=document.getElementById("videoCanvas");
+      const a=document.createElement("a");
+      a.href=canvas.toDataURL("image/png");
+      a.download="nova-studio-frame.png";
+      a.click();
+    }
+
+    function downloadAllContents(){
+      const payload={topic:val("topic"),platform:val("platform"),tone:val("tone"),goal:val("goal"),format:val("format"),length:val("length"),customNotes:val("customNotes"),prompt:current.prompt,caption:current.caption,pack:current.pack,avatar:current.avatar,calendar:current.calendar,full:current.full,saved};
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;a.download="nova-studio-export.json";a.click();URL.revokeObjectURL(url);
+    }
+
+    function saveEverything(){
+      const data={settings:{topic:val("topic"),platform:val("platform"),tone:val("tone"),goal:val("goal"),format:val("format"),length:val("length"),customNotes:val("customNotes")},outputs:current,saved};
+      localStorage.setItem("novaStudioAll",JSON.stringify(data));
+      saveCurrent();
+    }
+
+    function loadEverything(){
+      const raw=localStorage.getItem("novaStudioAll");
+      if(!raw) return;
+      const data=JSON.parse(raw);
+      if(data.settings){
+        document.getElementById("topic").value=data.settings.topic||"";
+        document.getElementById("platform").value=data.settings.platform||"instagram";
+        document.getElementById("tone").value=data.settings.tone||"professional";
+        document.getElementById("goal").value=data.settings.goal||"engagement";
+        document.getElementById("format").value=data.settings.format||"post";
+        document.getElementById("length").value=data.settings.length||"medium";
+        document.getElementById("customNotes").value=data.settings.customNotes||"";
+      }
+      if(data.outputs) current=data.outputs;
+      if(data.saved) saved=data.saved;
+      renderSaved();
+      document.getElementById("promptBox").textContent=current.prompt||"Your detailed prompt will appear here.";
+      document.getElementById("captionBox").textContent=current.caption||"Caption output will appear here.";
+      document.getElementById("packBox").textContent=current.pack||"Hooks, CTA, and hashtags will appear here.";
+      document.getElementById("avatarBox").textContent=current.avatar||"Avatar script will appear here.";
+      document.getElementById("calendarPlan").textContent=current.calendar||"Calendar plan will appear here.";
+      document.getElementById("fullPack").textContent=current.full||"Press “Generate All” to build the complete creator pack.";
+    }
+
+    async function copyBox(id){const text=document.getElementById(id).textContent||"";try{await navigator.clipboard.writeText(text)}catch{}}
+    async function copyAll(){if(!current.full)generateAll();try{await navigator.clipboard.writeText(current.full)}catch{}}
+
+    function saveCurrent(){
+      if(!current.full)generateAll();
+      const item={id:Date.now(),topic:ensureTopic(),platform:val("platform"),tone:val("tone"),goal:val("goal"),format:val("format"),length:val("length"),prompt:current.prompt,caption:current.caption,pack:current.pack,avatar:current.avatar,calendar:current.calendar,full:current.full,createdAt:new Date().toLocaleString()};
+      saved.unshift(item);saved=saved.slice(0,20);saveState();renderSaved();
+    }
+
+    function renderSaved(){
+      document.getElementById("savedCount").textContent=saved.length;
+      document.getElementById("draftCount").textContent=saved.length;
+      const box=document.getElementById("savedBox");
+      if(!saved.length){box.innerHTML='<div class="empty">No saved drafts yet.</div>';return;}
+      box.innerHTML=saved.map((s,i)=>`
+        <div class="savedItem">
+          <div class="meta">
+            <span>${escapeHtml(s.topic)} • ${escapeHtml(s.platform)} • ${escapeHtml(s.createdAt)}</span>
+            <div class="row-actions" style="margin:0">
+              <button class="tiny ghost" onclick="loadSaved(${i})">Load</button>
+              <button class="tiny ghost" onclick="copySaved(${i})">Copy</button>
+              <button class="tiny ghost" onclick="deleteSaved(${i})">Delete</button>
+            </div>
+          </div>
+          <div><strong>Caption:</strong> ${escapeHtml(s.caption).slice(0,180)}...</div>
+        </div>
+      `).join("");
+    }
+
+    function loadSaved(i){
+      const s=saved[i];
+      document.getElementById("topic").value=s.topic;
+      document.getElementById("platform").value=s.platform;
+      document.getElementById("tone").value=s.tone;
+      document.getElementById("goal").value=s.goal;
+      document.getElementById("format").value=s.format;
+      document.getElementById("length").value=s.length;
+      current={prompt:s.prompt,caption:s.caption,pack:s.pack,avatar:s.avatar,full:s.full,calendar:s.calendar};
+      document.getElementById("promptBox").textContent=s.prompt;
+      document.getElementById("captionBox").textContent=s.caption;
+      document.getElementById("packBox").textContent=s.pack;
+      document.getElementById("avatarBox").textContent=s.avatar;
+      document.getElementById("calendarPlan").textContent=s.calendar;
+      document.getElementById("fullPack").textContent=s.full;
+      applyTheme(getTopicKey());createVideo();
+    }
+
+    function copySaved(i){navigator.clipboard.writeText(saved[i].full).catch(()=>{})}
+    function deleteSaved(i){saved.splice(i,1);saveState();renderSaved()}
+    function clearOutputs(){
+      current={prompt:"",caption:"",pack:"",avatar:"",full:"",calendar:""};
+      ["promptBox","captionBox","packBox","avatarBox","fullPack","calendarPlan","aiBox"].forEach(id=>{
+        const el=document.getElementById(id);
+        if(el) el.textContent=id==="fullPack"?"Press “Generate All” to build the complete creator pack.":"Output will appear here.";
+      });
+    }
+    function clearSaved(){saved=[];saveState();renderSaved()}
+
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",""":"&quot;","'":"&#39;"}[m]));
+    }
+
+    function speakPrompt(){
+      if(!current.prompt)generatePrompt();
+      if(!("speechSynthesis" in window))return;
+      const u=new SpeechSynthesisUtterance(current.prompt);
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }
+
+    function createVideo(){
+      if(!current.avatar)generateAvatar();
+      const canvas=document.getElementById("videoCanvas");
+      const ctx=canvas.getContext("2d");
+      const w=canvas.width,h=canvas.height;
+      const key=getTopicKey();
+      const cols=topicData[key]?.colors||["#b38bff","#6d7dff","#4fd1ff"];
+
+      ctx.clearRect(0,0,w,h);
+      const grad=ctx.createLinearGradient(0,0,w,h);
+      grad.addColorStop(0,cols[0]);grad.addColorStop(.5,cols[1]);grad.addColorStop(1,cols[2]);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+
+      for(let i=0;i<24;i++){
+        ctx.fillStyle=`rgba(255,255,255,${0.05+Math.random()*0.10})`;
+        ctx.beginPath();ctx.arc(Math.random()*w,Math.random()*h,24+Math.random()*120,0,Math.PI*2);ctx.fill();
+      }
+
+      ctx.fillStyle="rgba(255,255,255,0.92)";
+      roundRect(ctx,36,36,w-72,h-72,34,true);
+
+      ctx.fillStyle="#192033";
+      ctx.font="bold 44px Arial";
+      ctx.fillText("Nova Studio AI",70,112);
+
+      ctx.font="28px Arial";
+      ctx.fillStyle="#5c6480";
+      wrapText(ctx,`Topic: ${ensureTopic()}`,70,166,w-140,38);
+      wrapText(ctx,`Platform: ${val("platform")}  |  Tone: ${val("tone")}  |  Goal: ${val("goal")}`,70,224,w-140,38);
+
+      ctx.fillStyle="#182033";
+      ctx.font="bold 34px Arial";
+      ctx.fillText("Generated Avatar Script",70,308);
+
+      ctx.font="26px Arial";
+      ctx.fillStyle="#26314d";
+      wrapText(ctx,current.avatar.split("
+
+").slice(3,7).join(" "),70,368,w-140,44);
+
+      const dataUrl=canvas.toDataURL("image/png");
+      const video=document.getElementById("videoPlayer");
+      video.src=dataUrl;
+      video.poster=dataUrl;
+    }
+
+    function wrapText(ctx,text,x,y,maxWidth,lineHeight){
+      const words=String(text).split(" ");
+      let line="";
+      for(let n=0;n<words.length;n++){
+        const testLine=line+words[n]+" ";
+        if(ctx.measureText(testLine).width>maxWidth&&n>0){ctx.fillText(line,x,y);line=words[n]+" ";y+=lineHeight}else{line=testLine}
+      }
+      ctx.fillText(line,x,y);
+    }
+
+    function roundRect(ctx,x,y,width,height,radius,fill){
+      if(typeof radius==="number") radius={tl:radius,tr:radius,br:radius,bl:radius};
+      ctx.beginPath();
+      ctx.moveTo(x+radius.tl,y);
+      ctx.lineTo(x+width-radius.tr,y);
+      ctx.quadraticCurveTo(x+width,y,x+width,y+radius.tr);
+      ctx.lineTo(x+width,y+height-radius.br);
+      ctx.quadraticCurveTo(x+width,y+height,x+width-radius.br,y+height);
+      ctx.lineTo(x+radius.bl,y+height);
+      ctx.quadraticCurveTo(x,y+height,x,y+height-radius.bl);
+      ctx.lineTo(x,y+radius.tl);
+      ctx.quadraticCurveTo(x,y,x+radius.tl,y);
+      ctx.closePath();
+      if(fill) ctx.fill();
+    }
+
+    function applyTheme(topicKey){
+      const colors=topicData[topicKey]?.colors||["#b38bff","#6d7dff","#4fd1ff"];
+      document.documentElement.style.setProperty("--accent1", colors[0]);
+      document.documentElement.style.setProperty("--accent2", colors[1]);
+      document.documentElement.style.setProperty("--accent3", colors[2]);
+      redrawCanvas(colors);
+    }
+
+    function redrawCanvas(colors){
+      const canvas=document.getElementById("videoCanvas");
+      const ctx=canvas.getContext("2d");
+      const w=canvas.width,h=canvas.height;
+      ctx.clearRect(0,0,w,h);
+      const grad=ctx.createLinearGradient(0,0,w,h);
+      grad.addColorStop(0,colors[0]);grad.addColorStop(.5,colors[1]);grad.addColorStop(1,colors[2]);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+    }
+
+    function animateBG(){
+      const c=document.getElementById("bgCanvas");
+      const ctx=c.getContext("2d");
+      const dpr=Math.min(window.devicePixelRatio||1,2);
+      c.width=innerWidth*dpr;c.height=innerHeight*dpr;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const blobs=Array.from({length:10},(_,i)=>({
+        x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:120+Math.random()*180,
+        vx:(-0.3+Math.random()*0.6),vy:(-0.3+Math.random()*0.6),
+        color:["179,139,255","109,125,255","79,209,255","255,123,213","45,226,184"][i%5]
+      }));
+      (function draw(){
+        ctx.clearRect(0,0,innerWidth,innerHeight);
+        blobs.forEach(b=>{
+          b.x+=b.vx;b.y+=b.vy;
+          if(b.x<-200)b.x=innerWidth+200;if(b.x>innerWidth+200)b.x=-200;
+          if(b.y<-200)b.y=innerHeight+200;if(b.y>innerHeight+200)b.y=-200;
+          const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+          g.addColorStop(0,`rgba(${b.color},0.14)`);g.addColorStop(1,`rgba(${b.color},0)`);
+          ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      })();
+    }
+
+    async function generateAISuggestions(){
+      highlight("btnAI");
+      const payload={topic:ensureTopic(),platform:val("platform"),tone:val("tone"),goal:val("goal"),format:val("format"),length:val("length"),notes:val("customNotes"),provider:val("aiProvider")};
+      document.getElementById("aiBox").textContent="Loading AI suggestions...";
+      try{
+        const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const data=await res.json();
+        document.getElementById("aiBox").textContent=data.text||"No suggestions returned.";
+      }catch(e){
+        document.getElementById("aiBox").textContent="API failed. Using local fallback suggestions.
+
+"+buildPack(payload.topic,payload.platform,payload.tone,payload.goal,payload.format,payload.length);
+      }
+    }
+
+    document.getElementById("topic").addEventListener("change",()=>{applyTheme(getTopicKey());generateAll()});
+    document.getElementById("platform").addEventListener("change",generateAll);
+    document.getElementById("tone").addEventListener("change",generateAll);
+    document.getElementById("goal").addEventListener("change",generateAll);
+    document.getElementById("format").addEventListener("change",generateAll);
+    document.getElementById("length").addEventListener("change",generateAll);
+
+    buildCalendar();
+    renderSaved();
+    document.getElementById("topic").value="content marketing";
+    applyTheme(getTopicKey());
+    loadEverything();
+    generateAll();
+    animateBG();
+    window.addEventListener("resize",animateBG);
+  </script>
+</body>
+</html>
